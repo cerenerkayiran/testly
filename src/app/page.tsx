@@ -21,11 +21,20 @@ const fieldStyle = "rounded-[10px] border-0 bg-[#f5f5f2] px-3.5 text-base text-[
 const difficultyLevels: QuestionFormData['difficulty'][] = ['easy', 'medium', 'hard'];
 const questionCountOptions = ['0', '1', '2', '3', '4', '5'];
 
+// each question remembers every language it exists in, so switching back is instant
+type QuestionInLanguages = Partial<Record<Language, GeneratedQuestion>>;
+
 export default function Home() {
   const [language, setLanguage] = useState<Language>('en');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [questions, setQuestions] = useState<GeneratedQuestion[]>([]);
+  const [translating, setTranslating] = useState(false);
+  const [questionsInLanguages, setQuestionsInLanguages] = useState<QuestionInLanguages[]>([]);
+  // the subject as it was typed for the current questions, and its translations for the saved files
+  const [examSubject, setExamSubject] = useState<{ typed: string; inLanguages: Partial<Record<Language, string>> }>({
+    typed: '',
+    inLanguages: {},
+  });
   const [formData, setFormData] = useState<QuestionFormData>({
     subject: '',
     topics: [],
@@ -40,6 +49,14 @@ export default function Home() {
   const [topicsInput, setTopicsInput] = useState('');
 
   const t = translations[language];
+  const otherLanguage: Language = language === 'en' ? 'tr' : 'en';
+
+  // if a translation is missing we keep showing the original question
+  const questions = questionsInLanguages.flatMap((question) => question[language] ?? question[otherLanguage] ?? []);
+
+  const subjectForExport = formData.subject === examSubject.typed
+    ? examSubject.inLanguages[language] ?? formData.subject
+    : formData.subject;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +99,8 @@ export default function Home() {
       }
 
       const data = await response.json();
-      setQuestions(data.questions);
+      setQuestionsInLanguages(data.questions.map((question: GeneratedQuestion) => ({ [language]: question })));
+      setExamSubject({ typed: formData.subject, inLanguages: { [language]: formData.subject } });
     } catch (error) {
       setError(error instanceof Error ? error.message : t.error);
     } finally {
@@ -113,13 +131,52 @@ export default function Home() {
       }
 
       const data = await response.json();
-      const newQuestions = [...questions];
-      newQuestions[index] = data.questions[0];
-      setQuestions(newQuestions);
+      const newQuestions = [...questionsInLanguages];
+      newQuestions[index] = { [language]: data.questions[0] };
+      setQuestionsInLanguages(newQuestions);
     } catch (error) {
       setError(error instanceof Error ? error.message : t.error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleLanguageChange = async (newLanguage: Language) => {
+    setLanguage(newLanguage);
+    setError('');
+
+    // only ask for the questions we don't have in this language yet
+    const missingIndexes = questionsInLanguages.flatMap((question, index) => question[newLanguage] ? [] : [index]);
+    if (missingIndexes.length === 0) return;
+
+    const sourceLanguage: Language = newLanguage === 'en' ? 'tr' : 'en';
+    setTranslating(true);
+
+    try {
+      const response = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: examSubject.inLanguages[sourceLanguage] ?? examSubject.typed,
+          questions: missingIndexes.map((index) => questionsInLanguages[index][sourceLanguage]),
+          targetLanguage: newLanguage,
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to translate questions');
+
+      const data = await response.json();
+      const newQuestions = [...questionsInLanguages];
+      missingIndexes.forEach((questionIndex, i) => {
+        newQuestions[questionIndex] = { ...newQuestions[questionIndex], [newLanguage]: data.questions[i] };
+      });
+      setQuestionsInLanguages(newQuestions);
+      // a subject we already have in this language is kept as it is
+      setExamSubject({ ...examSubject, inLanguages: { [newLanguage]: data.subject, ...examSubject.inLanguages } });
+    } catch {
+      setError(translations[newLanguage].translationError);
+    } finally {
+      setTranslating(false);
     }
   };
 
@@ -144,7 +201,7 @@ export default function Home() {
       />
 
       <div className="relative flex justify-end sm:px-4">
-        <LanguageSwitch language={language} onChange={setLanguage} label={t.language} />
+        <LanguageSwitch language={language} onChange={handleLanguageChange} label={t.language} disabled={loading || translating} />
       </div>
 
       <main className="relative flex flex-col items-center gap-[22px] pt-[30px] sm:gap-8 sm:pt-[68px]">
@@ -248,7 +305,7 @@ export default function Home() {
           {/* Generate Button */}
           <Button
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={loading || translating}
             className="mt-1 h-[52px] w-full cursor-pointer rounded-xl bg-[#1a1a17] text-base text-white shadow-none hover:bg-[#33332e] focus-visible:ring-2 focus-visible:ring-[#7f8a4a] focus-visible:ring-offset-2 sm:h-[50px] sm:text-[15px]"
           >
             {loading ? t.loading : generateLabel}
@@ -264,9 +321,12 @@ export default function Home() {
         {questions.length > 0 && (
           <section className={`${cardStyle} max-w-[720px] px-5 pt-5 pb-2 sm:px-9 sm:pt-8 sm:pb-3`}>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3.5">
-              <h2 className="w-full text-[21px] font-medium leading-[1.4] tracking-[-0.02em] sm:w-auto sm:text-[23px]">{t.questions}</h2>
+              <h2 className="w-full text-[21px] font-medium leading-[1.4] tracking-[-0.02em] sm:w-auto sm:text-[23px]" aria-live="polite">
+                {translating ? t.translating : t.questions}
+              </h2>
               <ExportButtons
-                examData={{ subject: formData.subject, questions }}
+                examData={{ subject: subjectForExport, questions }}
+                disabled={translating}
                 translations={{
                   saveQuestions: t.saveQuestions,
                   saveAnswerKey: t.saveAnswerKey,
@@ -280,7 +340,7 @@ export default function Home() {
               />
             </div>
 
-            <ol>
+            <ol aria-busy={translating} className={cn("transition-opacity", translating && "opacity-50")}>
               {questions.map((q, index) => {
                 // true/false questions have no options of their own, so we show the two choices
                 const choices = q.type === 'true-false' ? [t.true, t.false] : q.options ?? [];
@@ -312,6 +372,7 @@ export default function Home() {
                     <div className="mt-1 -mb-2.5 w-full pl-[26px] sm:-mt-2.5 sm:-mr-2.5 sm:mb-0 sm:w-auto sm:pl-0">
                       <Button
                         onClick={() => handleRegenerate(index)}
+                        disabled={translating}
                         variant="ghost"
                         className="h-11 cursor-pointer gap-[7px] rounded-[10px] px-0 text-[#5c5c56] hover:text-[#1a1a17] focus-visible:ring-2 focus-visible:ring-[#7f8a4a] sm:px-2.5 sm:hover:bg-[#f5f5f2]"
                       >
