@@ -1,6 +1,10 @@
 import React from "react";
 import { Document, Packer, Paragraph, TextRun } from "docx";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+// both buttons look the same so neither of them reads as selected
+const saveButtonStyle = "h-11 flex-1 cursor-pointer gap-[7px] rounded-xl bg-[#f5f5f2] px-2 text-[#1a1a17] shadow-none hover:bg-[#ebebe6] focus-visible:ring-2 focus-visible:ring-[#7f8a4a] sm:flex-none sm:px-4";
 
 interface ExportButtonsProps {
   examData: {
@@ -176,23 +180,17 @@ const ExportButtons: React.FC<ExportButtonsProps> = ({ examData, translations })
   };
 
   return (
-    <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 w-full sm:w-auto">
-      <Button
-        onClick={handleSaveQuestions}
-        className="bg-gradient-to-r from-[#333446] via-[#7F8CAA] to-[#B8CFCE] hover:from-[#2a2d3a] hover:via-[#6f7a96] hover:to-[#a8bfbe] text-white py-2 px-3 sm:px-4 text-xs sm:text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.01] border-0"
-        size="sm"
-      >
+    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+      <Button onClick={handleSaveQuestions} className={saveButtonStyle}>
+        <Download aria-hidden="true" className="size-[15px]" strokeWidth={1.75} />
         {translations.saveQuestions}
       </Button>
-      <Button
-        onClick={handleSaveAnswerKey}
-        className="bg-gradient-to-r from-[#333446] via-[#7F8CAA] to-[#B8CFCE] hover:from-[#2a2d3a] hover:via-[#6f7a96] hover:to-[#a8bfbe] text-white py-2 px-3 sm:px-4 text-xs sm:text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.01] border-0"
-        size="sm"
-      >
+      <Button onClick={handleSaveAnswerKey} className={saveButtonStyle}>
+        <Download aria-hidden="true" className="size-[15px]" strokeWidth={1.75} />
         {translations.saveAnswerKey}
       </Button>
     </div>
   );
 };
 
-export default ExportButtons; 
+export default ExportButtons;
