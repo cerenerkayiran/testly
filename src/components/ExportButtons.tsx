@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 const saveButtonStyle = "h-11 flex-1 cursor-pointer gap-[7px] rounded-xl bg-[#f5f5f2] px-2 text-[#1a1a17] shadow-none hover:bg-[#ebebe6] focus-visible:ring-2 focus-visible:ring-[#7f8a4a] sm:flex-none sm:px-4";
 
 interface ExportButtonsProps {
+  disabled?: boolean;
   examData: {
     subject: string;
     questions: Array<{
@@ -28,7 +29,7 @@ interface ExportButtonsProps {
   };
 }
 
-const ExportButtons: React.FC<ExportButtonsProps> = ({ examData, translations }) => {
+const ExportButtons: React.FC<ExportButtonsProps> = ({ examData, translations, disabled }) => {
   // Export only subject and questions (no answers, no difficulty)
   const handleSaveQuestions = async () => {
     const doc = new Document({
@@ -181,11 +182,11 @@ const ExportButtons: React.FC<ExportButtonsProps> = ({ examData, translations })
 
   return (
     <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-      <Button onClick={handleSaveQuestions} className={saveButtonStyle}>
+      <Button onClick={handleSaveQuestions} disabled={disabled} className={saveButtonStyle}>
         <Download aria-hidden="true" className="size-[15px]" strokeWidth={1.75} />
         {translations.saveQuestions}
       </Button>
-      <Button onClick={handleSaveAnswerKey} className={saveButtonStyle}>
+      <Button onClick={handleSaveAnswerKey} disabled={disabled} className={saveButtonStyle}>
         <Download aria-hidden="true" className="size-[15px]" strokeWidth={1.75} />
         {translations.saveAnswerKey}
       </Button>

@@ -5,6 +5,7 @@ interface LanguageSwitchProps {
   language: Language;
   onChange: (language: Language) => void;
   label: string;
+  disabled?: boolean;
 }
 
 // flags are drawn as svg because Windows shows flag emojis as plain letters
@@ -39,7 +40,7 @@ const languageOptions = [
   { code: 'tr' as Language, name: 'Türkçe', Flag: TurkishFlag },
 ];
 
-export default function LanguageSwitch({ language, onChange, label }: LanguageSwitchProps) {
+export default function LanguageSwitch({ language, onChange, label, disabled }: LanguageSwitchProps) {
   return (
     <div
       role="group"
@@ -53,11 +54,12 @@ export default function LanguageSwitch({ language, onChange, label }: LanguageSw
           <button
             key={code}
             type="button"
+            disabled={disabled}
             lang={code}
             aria-pressed={isSelected}
             onClick={() => onChange(code)}
             className={cn(
-              "flex h-11 cursor-pointer items-center gap-2 rounded-[9px] px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7f8a4a]",
+              "flex h-11 cursor-pointer items-center gap-2 rounded-[9px] px-3.5 text-sm font-medium transition-colors disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7f8a4a]",
               isSelected ? "bg-[#eef0e2] text-[#1a1a17]" : "text-[#5c5c56] hover:text-[#1a1a17]"
             )}
           >
