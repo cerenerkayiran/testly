@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ 
-  subsets: ["latin"],
-  variable: '--font-inter',
+// latin-ext is needed for Turkish letters like ğ, ş and ı
+const geist = Geist({
+  subsets: ["latin", "latin-ext"],
+  variable: '--font-geist-sans',
 });
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} font-sans`}>{children}</body>
+      <body className={`${geist.variable} font-sans`}>{children}</body>
     </html>
   );
 }
